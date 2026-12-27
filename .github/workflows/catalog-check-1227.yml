@@ -15,16 +15,23 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
-      - run: npm update --package-lock-only --ignore-scripts --no-audit cross-spawn re2js undici vite websocket-driver zod @vitest/mocker vitest astro css-what fast-uri minimatch eslint @typescript-eslint/parser svgo
+      - name: Resolve compatible updates
+        run: |
+          if ! npx --yes npm@11 audit fix --package-lock-only --ignore-scripts --audit-level=high; then
+            mv package-lock.json "$RUNNER_TEMP/original-lock.json"
+            npx --yes npm@11 install --package-lock-only --ignore-scripts
+          fi
       - run: npm ci --ignore-scripts && npm audit --audit-level=high
       - name: Inspect lockfile changes
         if: always()
-        run: git diff --unified=0 -- package-lock.json
+        run: git diff --unified=0 -- package-lock.json && git hash-object package-lock.json
       - name: Check Firebase analytics configuration
+        env:
+          APP_ID: ${{ vars.PUBLIC_FIREBASE_APP_ID }}
         if: always()
         run: |
           node --input-type=module <<'NODE'
           const response = await fetch('https://modelfit-kr.web.app/__/firebase/init.json');
           const config = await response.json();
-          console.log("ModelFit Firebase GA4 available:", config.projectId === "modelfit-kr" && /^G-[A-Z0-9]+$/.test(config.measurementId || ""));
+          console.log("ModelFit Firebase GA4 available:", config.appId === process.env.APP_ID && config.projectId === "modelfit-kr" && /^G-[A-Z0-9]+$/.test(config.measurementId || ""));
           NODE
