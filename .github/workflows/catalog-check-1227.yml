@@ -1,0 +1,21 @@
+name: Check dependency updates
+on:
+  push:
+    branches: [ci/modelfit-check-1227]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - run: npm audit fix --package-lock-only --ignore-scripts --audit-level=high
+      - run: npm ci --ignore-scripts && npm audit --audit-level=high
+      - name: Show verified lockfile changes
+        run: git diff -- package-lock.json
