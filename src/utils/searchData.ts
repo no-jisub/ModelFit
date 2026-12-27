@@ -19,6 +19,7 @@ export type SearchModel = Pick<
 export type SearchConsumable = Pick<
   ConsumableCompatibility,
   | "id"
+  | "slug"
   | "displayName"
   | "type"
   | "genuinePartNumber"
@@ -74,6 +75,7 @@ export function createSearchCatalogData(
     consumables: consumables.map(
       ({
         id,
+        slug,
         displayName,
         type,
         genuinePartNumber,
@@ -84,6 +86,7 @@ export function createSearchCatalogData(
         compatibilities,
       }) => ({
         id,
+        slug,
         displayName,
         type,
         genuinePartNumber,

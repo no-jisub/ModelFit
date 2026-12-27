@@ -26,9 +26,11 @@ const siteName = import.meta.env.PUBLIC_SITE_NAME || "모델핏";
 const siteUrl = import.meta.env.PUBLIC_SITE_URL || Astro.site?.toString() || Astro.url.origin;
 const canonical = new URL(canonicalPath, siteUrl).toString();
 const pageTitle = title.includes(siteName) ? title : `${title} | ${siteName}`;
-const gaId = import.meta.env.PUBLIC_GA_MEASUREMENT_ID;
+const gaId = /^\/(admin|report)(\/|$)/.test(Astro.url.pathname)
+  ? undefined
+  : import.meta.env.PUBLIC_GA_MEASUREMENT_ID?.trim();
 const gaScript = gaId
-  ? `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}window.gtag=gtag;gtag("js",new Date());gtag("config",${JSON.stringify(gaId)});`
+  ? `if(location.origin===${JSON.stringify(new URL(siteUrl).origin)}){window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}window.gtag=gtag;gtag("js",new Date());gtag("config",${JSON.stringify(gaId)},{page_location:location.origin+location.pathname,page_referrer:document.referrer.split(/[?#]/)[0],allow_google_signals:false,allow_ad_personalization_signals:false});}`
   : "";
 ---
 

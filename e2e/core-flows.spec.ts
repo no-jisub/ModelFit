@@ -151,11 +151,19 @@ test("검색 결과 화면에서도 헤더 검색으로 다시 검색한다", as
   await expect(page).toHaveURL(/\/find\?q=AS355NSNA/);
 });
 
-test("기존 소모품 주소는 호환 모델의 소모품 영역으로 이동한다", async ({ page }) => {
-  await page.goto("/part/lg-puricare-g-filter-adq30041403");
-
-  await expect(page).toHaveURL(/\/model\/lg\/as355nsah#compatible-parts$/);
+test("품번 상세에서 호환 모델을 직접 선택해 해당 필터로 이동한다", async ({ page }) => {
+  const path = "/part/lg-puricare-m-filter-adq30041405";
+  await page.goto(path, { waitUntil: "networkidle" });
+  await expect(page.locator("h1")).toContainText("ADQ30041405");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(path+"$"));
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index,follow");
+  await expect(page.locator("body")).toHaveAttribute("data-entity-type", "part");
+  expect(await page.evaluate(() => window.modelfitAnalyticsQueue?.map(item => item.name))).toContain("part_page_view");
+  await page.getByRole("link", { name: "AS355NSNA 부품 상세 보기" }).click();
+  await expect(page).toHaveURL(/\/model\/lg\/as355nsna#lg-puricare-m-filter$/);
   await expect(page.locator("#compatible-parts")).toBeVisible();
+  await page.locator(`a[href="${path}"]`).first().click();
+  await expect(page).toHaveURL(new RegExp(path+"$"));
 });
 
 test("SK매직 기존 세트 주소에서 분리된 두 교체 필터를 확인한다", async ({ page }) => {

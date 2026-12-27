@@ -124,6 +124,8 @@ export interface Guide {
   summary: string;
   category: "basics" | "maintenance" | ApplianceCategory;
   steps: { title: string; description: string }[];
+  references?: { label: string; href: string }[];
+  models?: string[];
   checklist: string[];
   cautions: string[];
 }

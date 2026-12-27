@@ -43,9 +43,7 @@ export function createAutocompleteIndex(
       kind: "part",
       title: part.displayName,
       description: `${partTypeLabels[part.type]} · ${part.genuinePartNumber ?? "부품번호 정보 없음"}`,
-      url: `/find?q=${encodeURIComponent(
-        part.genuinePartNumber ?? part.displayName,
-      )}&type=parts#part-${part.id}`,
+      url: `/part/${part.slug}`,
       partNumber: normalizeSearch(part.genuinePartNumber ?? ""),
       productName: normalizeSearch(
         [part.productOptions[0]?.name, part.productOptions[0]?.packageLabel]

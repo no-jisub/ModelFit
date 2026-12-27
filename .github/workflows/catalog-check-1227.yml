@@ -1,13 +1,13 @@
-name: Check dependency updates
+name: Verify catalog pages
 on:
   push:
     branches: [ci/modelfit-check-1227]
 permissions:
   contents: read
 jobs:
-  check:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
         with:
@@ -15,21 +15,23 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
-      - run: npm view domutils version && npm view css-select version && npm view svgo version
-      - name: Resolve compatible updates
+          cache: npm
+      - run: git hash-object package-lock.json && npm ci && npm audit --audit-level=high
+      - name: Check formatting
         run: |
-          npx --yes npm@11 audit fix --package-lock-only --ignore-scripts --audit-level=high || npx --yes npm@11 install --package-lock-only --ignore-scripts
-      - run: npm ci --ignore-scripts && npm audit --audit-level=high
-      - name: Inspect lockfile changes
-        if: always()
-        run: git diff --unified=0 -- package-lock.json && git hash-object package-lock.json
-      - name: Check Firebase analytics configuration
+          npx prettier --write 'package.json' 'scripts/resolve-analytics.mjs' '.github/workflows/deploy.yml' 'src/utils/analytics.ts' 'src/layouts/BaseLayout.astro' 'src/pages/privacy.astro' 'scripts/lib/analytics-report.ts' 'tests/analyticsReport.test.ts' 'tests/analytics.test.ts' 'src/utils/consumableNavigation.ts' 'src/pages/part/[part].astro' 'astro.config.mjs' 'src/utils/searchData.ts' 'src/components/react/SearchResults.tsx' 'src/utils/autocompleteIndex.ts' 'src/components/astro/ConsumableCard.astro' 'e2e/core-flows.spec.ts' 'src/types/index.ts' 'src/data/guides.ts' 'src/pages/guide/[guide].astro' 'src/pages/model/[brand]/[model].astro' 'src/pages/index.astro' 'e2e/sitemap.spec.ts' 'e2e/accessibility.spec.ts' 'README.md'
+          git diff --unified=0
+      - run: npm run lint
+      - name: Restore private catalog sources
+        run: npm run catalog:ci:restore
         env:
-          APP_ID: ${{ vars.PUBLIC_FIREBASE_APP_ID }}
-        if: always()
-        run: |
-          node --input-type=module <<'NODE'
-          const response = await fetch('https://modelfit-kr.web.app/__/firebase/init.json');
-          const config = await response.json();
-          console.log("ModelFit Firebase GA4 available:", config.appId === process.env.APP_ID && config.projectId === "modelfit-kr" && /^G-[A-Z0-9]+$/.test(config.measurementId || ""));
-          NODE
+          MODELFIT_CATALOG_GZIP_1: ${{ secrets.MODELFIT_CATALOG_GZIP_1 }}
+          MODELFIT_CATALOG_GZIP_2: ${{ secrets.MODELFIT_CATALOG_GZIP_2 }}
+          MODELFIT_CATALOG_GZIP_3: ${{ secrets.MODELFIT_CATALOG_GZIP_3 }}
+      - name: Generate catalog data
+        run: npm run catalog:import
+      - run: npm run test
+      - run: npm run build
+      - run: grep -o '/part/' dist/sitemap-0.xml | wc -l
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test

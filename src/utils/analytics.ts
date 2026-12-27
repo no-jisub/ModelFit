@@ -29,7 +29,15 @@ export function sendAnalyticsEvent(name: string, params: AnalyticsParams = {}): 
   window.dispatchEvent(new CustomEvent("modelfit:analytics", { detail: event }));
 
   if (typeof window.gtag === "function") {
-    window.gtag("event", name, params);
+    const safe = { ...params };
+    if (typeof safe.search_term === "string") {
+      const term = safe.search_term.trim();
+      // Keep model queries useful without forwarding free-form contact details.
+      safe.search_term = /^[가-힣a-zA-Z0-9 .+_-]{1,60}$/.test(term) && !/(?:\d[ .-]?){9}/.test(term)
+        ? term
+        : "(redacted)";
+    }
+    window.gtag("event", name, safe);
   }
 }
 
@@ -54,13 +62,24 @@ export function bindAnalyticsInteractions(): () => void {
     const anchor = (event.target as Element | null)?.closest<HTMLAnchorElement>("a[href]");
     if (!anchor) return;
 
-    const partId = anchor.dataset.partId ?? "";
+    const partId = anchor.dataset.partId ?? (entityType === "part" ? entityId : "") ?? "";
     const productKind = anchor.dataset.productKind;
     const purchaseChannel = anchor.dataset.purchaseChannel;
     const sourceType = anchor.dataset.sourceType;
     const reportChannel = anchor.dataset.reportChannel;
     const url = new URL(anchor.href, window.location.origin);
 
+    if (anchor.hasAttribute("data-coupang-category-banner")) {
+      sendAnalyticsEvent("affiliate_banner_click", { channel: "coupang" });
+      return;
+    }
+    if (entityType === "part" && anchor.dataset.compatibleModelId) {
+      sendAnalyticsEvent("part_model_selected", {
+        part_id: partId,
+        model_id: anchor.dataset.compatibleModelId,
+      });
+      return;
+    }
     if (
       purchaseChannel &&
       (productKind === "genuine" || productKind === "compatible") &&
@@ -97,7 +116,7 @@ export function bindAnalyticsInteractions(): () => void {
     }
 
     if (url.origin === window.location.origin && url.pathname.startsWith("/part/")) {
-      analytics.trackPartClick(url.pathname.split("/").filter(Boolean)[1] ?? "unknown");
+      analytics.trackPartClick(anchor.dataset.partId || url.pathname.split("/").filter(Boolean)[1] || "unknown");
     }
 
     if (url.origin === window.location.origin && url.pathname.startsWith("/report")) {

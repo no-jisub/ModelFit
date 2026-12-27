@@ -200,6 +200,7 @@ function PartResultCard({
         <span aria-hidden="true">{part.genuinePartNumber ? "✓" : "—"}</span>
         {partNumberStatusLabels[getPartNumberStatus(part.genuinePartNumber, part.partNumberStatus)]}
       </span>
+      <a className="text-link" href={`/part/${part.slug}`} data-part-id={part.id}>호환 모델과 관리 정보 보기 →</a>
       <details className="compatible-model-links">
         <summary>연결 모델 {compatibleModels.length}개 보기</summary>
         {compatibleModels.length > 0 ? (
