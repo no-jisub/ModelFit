@@ -122,7 +122,7 @@ npm run test:e2e
 CI는 비공개 카탈로그 CSV를 GitHub Actions Secrets에서 복원한 뒤 생성 데이터를 만듭니다.
 최초 설정과 데이터 갱신은 [CI 카탈로그 공급](docs/CI_CATALOG.md)을 참고하세요.
 
-`main` push 시 `.github/workflows/deploy.yml`이 전체 검사, 취약점 검사와 브라우저 검사를 모두 통과한
+`main` push 시 `.github/workflows/firebase-hosting.yml`이 전체 검사, 취약점 검사와 브라우저 검사를 모두 통과한
 빌드만 Firebase Hosting으로 배포합니다. 브라우저 검사는 빌드 결과를 재사용합니다.
 `quality.yml`은 공개 운영 설정 없이도 동작하는지 별도 검사합니다.
 
