@@ -83,7 +83,8 @@
     "vitest": "^4.1.11"
   },
   "overrides": {
-    "@grpc/grpc-js": "1.13.6"
+    "@grpc/grpc-js": "1.13.6",
+    "domutils": "^4.0.3"
   },
   "engines": {
     "node": "^22.22.3 || ^24.16.0 || >=26.3.0"
