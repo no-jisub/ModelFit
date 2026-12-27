@@ -15,12 +15,10 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
+      - run: npm view domutils version && npm view css-select version && npm view svgo version
       - name: Resolve compatible updates
         run: |
-          if ! npx --yes npm@11 audit fix --package-lock-only --ignore-scripts --audit-level=high; then
-            mv package-lock.json "$RUNNER_TEMP/original-lock.json"
-            npx --yes npm@11 install --package-lock-only --ignore-scripts
-          fi
+          npx --yes npm@11 audit fix --package-lock-only --ignore-scripts --audit-level=high || npx --yes npm@11 install --package-lock-only --ignore-scripts
       - run: npm ci --ignore-scripts && npm audit --audit-level=high
       - name: Inspect lockfile changes
         if: always()
