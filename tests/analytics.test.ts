@@ -30,6 +30,20 @@ describe("analytics", () => {
     expect(dispatchEvent).toHaveBeenCalledOnce();
   });
 
+  it("redacts contact-like search terms before sending them to GA4", () => {
+    const gtag = vi.fn();
+    vi.stubGlobal("window", { dispatchEvent: vi.fn(), gtag });
+    vi.stubGlobal("CustomEvent", TestCustomEvent);
+    analytics.trackNoResult("user@example.org");
+    analytics.trackNoResult("010-1234-5678");
+    analytics.trackNoResult("AS355NSNA");
+    expect(gtag.mock.calls.map((args) => args[2].search_term)).toEqual([
+      "(redacted)",
+      "(redacted)",
+      "AS355NSNA",
+    ]);
+  });
+
   it("forwards the same event to GA4 when gtag is available", () => {
     const gtag = vi.fn();
     vi.stubGlobal("window", { dispatchEvent: vi.fn(), gtag });

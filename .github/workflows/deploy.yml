@@ -41,6 +41,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm ci
+      - run: npm audit --audit-level=high
       - name: Restore private catalog sources
         run: npm run catalog:ci:restore
         env:
@@ -72,8 +73,10 @@ jobs:
       - name: Refresh explicit official store prices
         if: github.event_name != 'pull_request'
         run: npm run sync:official-prices
+      - name: Resolve GA4 for the production web app
+        if: github.event_name != 'pull_request'
+        run: node scripts/resolve-analytics.mjs
       - run: npm run check
-      - run: npm audit --audit-level=high
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
       - run: npm run release:manifest

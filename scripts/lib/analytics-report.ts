@@ -33,6 +33,18 @@ export function summarizeAnalytics(events: AnalyticsQueueItem[]) {
     modelPageViews: count("model_page_view"),
     evidenceClicks: count("official_source_click"),
     purchaseLinkClicks: count("purchase_link_click"),
+    partPageViews: count("part_page_view"),
+    partModelSelections: count("part_model_selected"),
+    bannerClicks: count("affiliate_banner_click"),
+    purchaseClicksByChannel: Object.fromEntries(
+      ["coupang", "official", "other", "unknown"].map((channel) => [
+        channel,
+        events.filter(
+          ({ name, params }) =>
+            name === "purchase_link_click" && (params.channel ?? "unknown") === channel,
+        ).length,
+      ]),
+    ),
     searchTerms: [...terms]
       .map(([term, counts]) => ({ term, ...counts }))
       .sort((a, b) => b.resultViews - a.resultViews || a.term.localeCompare(b.term)),
