@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { defineConfig } from "astro/config";
 import react from "@astrojs/react";
 import sitemap from "@astrojs/sitemap";
@@ -14,12 +15,18 @@ export default defineConfig({
     sitemap({
       filter: (page) => {
         const pathname = new URL(page).pathname.replace(/\/$/, "") || "/";
+        if (pathname.startsWith("/part/")) {
+          // Sitemap runs after static rendering. Only include pages with our explicit index policy.
+          const html = readFileSync(
+            new URL(`./dist${pathname}/index.html`, import.meta.url),
+            "utf8",
+          );
+          return html.includes('name="robots" content="index,follow"');
+        }
         return (
           !["/find", "/report", "/admin", "/404", "/404.html", "/search-index.json"].includes(
             pathname,
-          ) &&
-          !pathname.startsWith("/part/") &&
-          !pathname.startsWith("/admin/")
+          ) && !pathname.startsWith("/admin/")
         );
       },
     }),

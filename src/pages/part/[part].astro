@@ -1,15 +1,189 @@
 ---
+import Breadcrumbs from "@/components/astro/Breadcrumbs.astro";
+import VerificationBadge from "@/components/astro/VerificationBadge.astro";
 import { consumables } from "@/data/consumables";
-import { getConsumableModelPath } from "@/utils/consumableNavigation";
+import { models } from "@/data/models";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import type { ConsumableCompatibility } from "@/types";
+import { getPartModels } from "@/utils/consumableNavigation";
+import { partNumberStatusLabels, partTypeLabels } from "@/utils/labels";
 
 export function getStaticPaths() {
   return consumables.map((part) => ({ params: { part: part.slug }, props: { part } }));
 }
 
-const { part } = Astro.props;
-const destination = getConsumableModelPath(part);
-// Astro's type checker does not trace variable usage inside a top-level redirect return.
-void destination;
-
-return Astro.redirect(destination, 301);
+const { part } = Astro.props as { part: ConsumableCompatibility };
+const rows = getPartModels(part, models);
+const confirmed = rows.filter((row) => row.confirmed);
+const partCode = part.partNumberStatus === "confirmed" ? part.genuinePartNumber : undefined;
+const name =
+  partCode && !part.displayName.includes(partCode)
+    ? `${part.displayName} ${partCode}`
+    : part.displayName;
+const preview = confirmed
+  .slice(0, 3)
+  .map((row) => row.model.modelCode)
+  .join(", ");
+const path = `/part/${part.slug}`;
+const description = preview
+  ? `${name}의 공식 호환 모델 ${confirmed.length}개(${preview}${confirmed.length > 3 ? " 등" : ""})와 모델별 장착 조건을 확인하고 구매 구성을 비교하세요.`
+  : `${name}의 모델별 확인 상태와 관리 정보를 확인하세요. 구매 전 제조사에 호환 여부를 문의하세요.`;
+const breadcrumbs = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "홈", item: Astro.site },
+    { "@type": "ListItem", position: 2, name, item: new URL(path, Astro.site) },
+  ],
+};
 ---
+
+<BaseLayout
+  title={`${name} 호환 모델 및 구매 가이드`}
+  description={description}
+  canonicalPath={path}
+  noindex={!confirmed.length}
+  analyticsEntityType="part"
+  analyticsEntityId={part.id}
+  jsonLd={breadcrumbs}
+>
+  <section class="page-hero">
+    <div class="container content-narrow">
+      <Breadcrumbs items={[{ label: partTypeLabels[part.type] }]} />
+      <h1>{name}</h1>
+      <p>
+        {partNumberStatusLabels[part.partNumberStatus]} · 공식 호환 확인 {confirmed.length}개 모델
+      </p>
+    </div>
+  </section>
+  <div class="container content-narrow part-directory">
+    <section>
+      <h2>모델별 호환 확인</h2>
+      <p>
+        제품 라벨의 모델번호를 끝자리까지 대조하세요. 모델을 선택하면 해당 부품의 판매 구성과
+        구매처를 볼 수 있어요.
+      </p>
+      {
+        !confirmed.length && (
+          <p class="notice-card">
+            공식 호환이 확인된 모델이 없습니다. 구매 전 제조사에 확인하세요.
+          </p>
+        )
+      }
+      <ul class="part-models">
+        {
+          rows.map(({ model, relation, confirmed: verified, status, href }) => (
+            <li class="card">
+              <div class="part-row">
+                <h3>
+                  {model.brandName} <span class="model-code">{model.modelCode}</span>
+                </h3>
+                <VerificationBadge status={status} context="compatibility" />
+              </div>
+              {relation.configuration?.requiredQuantity && (
+                <p>한 대 기준 · {relation.configuration.requiredQuantity}</p>
+              )}
+              {relation.configuration?.fitNote && <p>{relation.configuration.fitNote}</p>}
+              {verified && (
+                <details>
+                  <summary>공식 근거 보기 · {relation.verifiedAt} 확인</summary>
+                  {relation.sources.map((source) => (
+                    <a
+                      class="text-link"
+                      data-source-type={source.sourceType}
+                      href={source.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {source.title} ↗
+                    </a>
+                  ))}
+                </details>
+              )}
+              <a
+                class="text-link"
+                href={href}
+                data-compatible-model-id={model.id}
+                aria-label={`${model.modelCode} 부품 상세 보기`}
+              >
+                {verified ? "판매 구성과 구매처 보기 →" : "모델 정보와 확인 상태 보기 →"}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <a class="text-link" href="/find">다른 모델번호로 찾기 →</a>
+    </section>
+    {
+      part.maintenance && (
+        <section>
+          <h2>관리 방법</h2>
+          <p>
+            <strong>{part.maintenance.mode}</strong> · {part.maintenance.detail}
+          </p>
+        </section>
+      )
+    }
+    {
+      part.purchaseWarning && (
+        <section>
+          <>
+            <h2>구매 전 주의사항</h2>
+            <p>{part.purchaseWarning}</p>
+          </>
+        </section>
+      )
+    }
+    <section>
+      <h2>모델번호가 헷갈린다면</h2>
+      <a class="text-link" href="/guide/find-model-number">제품 라벨에서 모델번호 찾기 →</a>
+      <a class="text-link" href="/guide/genuine-vs-compatible">정품과 호환품의 차이 확인하기 →</a>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .part-directory {
+    padding-block: 32px 64px;
+    overflow-wrap: anywhere;
+  }
+  .part-directory section + section {
+    margin-top: 32px;
+  }
+  .part-models {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+    margin-block: 20px;
+  }
+  .part-models li {
+    padding: 20px;
+  }
+  .part-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .part-directory p,
+  .part-directory details {
+    margin-top: 8px;
+    line-height: 1.75;
+  }
+  summary {
+    cursor: pointer;
+  }
+  .part-directory a {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 12px;
+    white-space: normal;
+  }
+  h1,
+  .model-code {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+</style>

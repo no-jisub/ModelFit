@@ -1,14 +1,31 @@
-import { models } from "@/data/models";
-import type { ConsumableCompatibility } from "@/types";
+import type { ApplianceModel, ConsumableCompatibility, VerificationStatus } from "@/types";
+import { isOfficialCompatibility } from "./compatibility";
 
-export function getConsumableModelPath(
-  part: Pick<ConsumableCompatibility, "compatibleModelIds" | "displayName">,
-) {
-  const model = part.compatibleModelIds
-    .map((modelId) => models.find((candidate) => candidate.id === modelId))
-    .find((candidate) => candidate !== undefined);
-
-  return model
-    ? `/model/${model.brandId}/${model.slug}#compatible-parts`
-    : `/find?q=${encodeURIComponent(part.displayName)}&type=parts`;
+export function getPartModels(part: ConsumableCompatibility, models: ApplianceModel[]) {
+  return models
+    .flatMap((model) => {
+      if (model.status !== "published" || !model.consumableIds.includes(part.id)) return [];
+      const relation = part.compatibilities.find((entry) => entry.modelId === model.id);
+      if (!relation) return [];
+      const confirmed = isOfficialCompatibility(relation) && relation.sources.length > 0;
+      const status: VerificationStatus = confirmed
+        ? "official"
+        : relation.verificationStatus === "official"
+          ? "unverified"
+          : relation.verificationStatus;
+      return [
+        {
+          model,
+          relation,
+          confirmed,
+          status,
+          href: `/model/${model.brandId}/${model.slug}#${part.id}`,
+        },
+      ];
+    })
+    .sort(
+      (a, b) =>
+        Number(b.confirmed) - Number(a.confirmed) ||
+        a.model.modelCode.localeCompare(b.model.modelCode, "ko", { numeric: true }),
+    );
 }
