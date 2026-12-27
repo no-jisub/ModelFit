@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 const routes = [
+  { name: "부품 상세", path: "/part/lg-puricare-m-filter-adq30041405" },
+  { name: "필터 가이드", path: "/guide/lg-puricare-filter-count" },
   { name: "홈", path: "/" },
   { name: "검색", path: "/find?q=ADQ30041405" },
   { name: "공기청정기 카테고리", path: "/category/air-purifier" },

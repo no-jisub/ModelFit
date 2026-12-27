@@ -10,6 +10,7 @@ import { canDisplayModelImage } from "@/utils/modelImage";
 import SourceList from "@/components/astro/SourceList.astro";
 
 import { consumables } from "@/data/consumables";
+import { guides } from "@/data/guides";
 import { models } from "@/data/models";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { categoryLabels, partTypeLabels } from "@/utils/labels";
@@ -35,11 +36,18 @@ const modelParts = model.consumableIds
 const parts = groupModelConsumables(modelParts);
 const categoryLabel = categoryLabels[model.category];
 const fullModelName = getModelFullName(model);
-const title = `${fullModelName} 호환 소모품 찾기`;
+const relatedGuides = guides.filter((guide) => guide.models?.includes(model.id));
+const identifier = fullModelName.toUpperCase().includes(model.modelCode.toUpperCase())
+  ? fullModelName
+  : `${fullModelName} ${model.modelCode}`;
+const partNames = [...new Set(modelParts.map((part) => partTypeLabels[part.type]))]
+  .slice(0, 3)
+  .join("·");
+const title = `${identifier} ${partNames || "소모품"} 호환 정보`;
 const description =
   model.status !== "published"
     ? `${model.brandName} ${model.modelCode}에 맞는 필터, 브러시, 먼지봉투 등 호환 소모품 정보를 확인하세요. 현재 내용은 미검증 데모 데이터입니다.`
-    : `${model.brandName} ${model.modelCode}의 제조사 공식 모델 출처와 소모품 호환 정보 등록 상태를 확인하세요.`;
+    : `${model.brandName} ${model.modelCode}의 ${partNames || "소모품"} 호환 근거와 모델별 관리 방법, 구매 구성을 확인하세요.`;
 const reportParams = new URLSearchParams({
   brand: model.brandName,
   model: model.modelCode,
@@ -191,6 +199,20 @@ const breadcrumbJsonLd = {
     </section>
 
     <PurchaseBundleList parts={parts} modelId={model.id} />
+    {
+      relatedGuides.length > 0 && (
+        <section class="detail-section">
+          <h2>구매 전 확인할 가이드</h2>
+          {relatedGuides.map((guide) => (
+            <p>
+              <a class="text-link" href={`/guide/${guide.slug}`}>
+                {guide.title} →
+              </a>
+            </p>
+          ))}
+        </section>
+      )
+    }
     <section class="detail-section model-reference-section" aria-label="모델 확인 자료">
       <div class="model-reference-grid">
         <details class="detail-disclosure">

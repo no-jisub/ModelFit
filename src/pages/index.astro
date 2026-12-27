@@ -2,6 +2,7 @@
 import BrandCard from "@/components/astro/BrandCard.astro";
 import CategorySelector from "@/components/astro/CategorySelector.astro";
 import CoupangCategoryBanner from "@/components/astro/CoupangCategoryBanner.astro";
+import { guides } from "@/data/guides";
 import { brands } from "@/data/brands";
 import { categories } from "@/data/categories";
 import BaseLayout from "@/layouts/BaseLayout.astro";
@@ -113,6 +114,25 @@ const websiteJsonLd = [
     </div>
   </section>
 
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>자주 헷갈리는 소모품</h2><a href="/guide" class="text-link">가이드 전체 보기 →</a>
+      </div>
+      <div class="related-grid">
+        {
+          guides.slice(0, 3).map((guide) => (
+            <a class="related-card card interactive-card" href={`/guide/${guide.slug}`}>
+              <>
+                <h3>{guide.title}</h3>
+                <p>{guide.summary}</p>
+              </>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
   <CoupangCategoryBanner />
 </BaseLayout>
 
